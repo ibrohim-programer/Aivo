@@ -1,0 +1,75 @@
+# Python
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+.env/
+.venv/
+env/
+
+# Environment Variables
+.env
+.env.local
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Alembic
+alembic_version
+
+# Firebase / Secret Files
+*.json
+!*.example.json
+
+# Docker
+*.pid
+
+# Cache
+.cache/
+
+# SQLite
+*.sqlite3
+*.db
+
+# Uploads / Media
+media/
+uploads/
+
+# Migrations cache
+migrations/__pycache__/
+
+# Temporary files
+*.tmp
+*.temp
+
+.env
+*.json
+
+venv/
+__pycache__/
