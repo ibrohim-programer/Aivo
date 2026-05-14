@@ -121,16 +121,35 @@ async def get_trip_history(
     return result.scalars().all()
 
 
-# ─── Bitta sayohat ────────────────────────────────────────────────────────────
+# ─── Bitta sayohatni olish ───────────────────────────────────────────────────
 @router.get("/{trip_id}", response_model=TripResponse)
 async def get_trip(trip_id: str, current_user: CurrentUser, db: DBSession):
+    # 1. Haydovchini tekshiramiz
     driver = await _get_driver(current_user.id, db)
+    
+    try:
+        # 2. Sayohatni qidiramiz
+        result = await db.execute(
+            select(Trip).where(
+                Trip.id == trip_id, 
+                Trip.driver_id == driver.id
+            )
+        )
+        trip = result.scalar_one_or_none()
+        
+        # 3. Agar topilmasa 404 qaytaramiz
+        if not trip:
+            raise HTTPException(
+                status_code=404, 
+                detail="Sayohat topilmadi yoki sizga tegishli emas"
+            )
+            
+        return trip
 
-    result = await db.execute(
-        select(Trip).where(Trip.id == trip_id, Trip.driver_id == driver.id)
-    )
-    trip = result.scalar_one_or_none()
-
-    if not trip:
-        raise HTTPException(status_code=404, detail="Sayohat topilmadi")
-    return trip
+    except Exception:
+        # Agar trip_id noto'g'ri formatda bo'lsa (masalan, UUID xatosi) 
+        # server 500 bermasligi uchun 404 qaytarib yuboramiz
+        raise HTTPException(
+            status_code=404, 
+            detail="Sayohat ID formati noto'g'ri yoki topilmadi"
+        )

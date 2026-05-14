@@ -49,33 +49,30 @@ async def add_vehicle(payload: VehicleCreateRequest, current_user: CurrentUser, 
     await db.refresh(vehicle)
     return vehicle
 
+from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
 
-# ─── Mashinani yangilash ──────────────────────────────────────────────────────
-@router.put("/{vehicle_id}", response_model=VehicleResponse)
-async def update_vehicle(vehicle_id: str,payload: VehicleUpdateRequest,current_user: CurrentUser,db: DBSession,):
-    driver = await _get_driver(current_user.id, db)
+class VehicleUpdateRequest(BaseModel):
+    make: str = Field(None, min_length=2, description="Mashina markasi")
+    model: str = Field(None, min_length=1, description="Mashina modeli")
+    year: int = Field(None, ge=1900, le=datetime.now().year + 1)
+    plate_number: str = Field(None, min_length=5)
+    color: str = Field(None)
 
-    result = await db.execute(select(Vehicle).where(Vehicle.id == vehicle_id, Vehicle.driver_id == driver.id))
-    vehicle = result.scalar_one_or_none()
+    @field_validator('year')
+    @classmethod
+    def validate_year(cls, v):
+        current_year = datetime.now().year
+        if v and (v < 1900 or v > current_year + 1):
+            raise ValueError(f"Yil 1900 va {current_year + 1} orasida bo'lishi kerak")
+        return v
 
-    if not vehicle:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Mashina topilmadi")
-
-    # vehicle topilgandan keyin qo'shing
-    if not vehicle.is_active:
-        raise HTTPException(
-        status_code=400,
-        detail="O'chirilgan mashinani yangilab bo'lmaydi"
-    )
-    
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(vehicle, field, value)
-
-    await db.commit()
-    await db.refresh(vehicle)
-    return vehicle
-
-
+    @field_validator('plate_number')
+    @classmethod
+    def validate_plate(cls, v):
+        if v and len(v) < 5:
+            raise ValueError("Mashina raqami juda qisqa")
+        return v
 # ─── Mashinani o'chirish (soft delete) ───────────────────────────────────────
 @router.delete("/{vehicle_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_vehicle(vehicle_id: str, current_user: CurrentUser, db: DBSession):

@@ -82,14 +82,48 @@ async def voice_command(
     )
 
 
-# ─── TTS ──────────────────────────────────────────────────────────────────────
+from fastapi import Response, HTTPException, status
+from botocore.exceptions import BotoCoreError, ClientError # Agar AWS ishlatilsa
+# yoki boshqa servis xatolarini import qiling
+
+# ─── TTS (Text-to-Speech) ─────────────────────────────────────────────────────
 @router.post("/tts")
 async def text_to_speech(payload: TTSRequest, current_user: CurrentUser):
-    audio_bytes = await voice_service.text_to_speech(
-        text=payload.text,
-        lang=payload.language,
-    )
-    return Response(content=audio_bytes, media_type="audio/mpeg")
+    # 1. Bo'sh matn yuborilganini tekshirish
+    if not payload.text.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, 
+            detail="Matn bo'sh bo'lishi mumkin emas"
+        )
+
+    try:
+        # 2. Ovozli servisga murojaat
+        audio_bytes = await voice_service.text_to_speech(
+            text=payload.text,
+            lang=payload.language,
+        )
+
+        # 3. Agar servis bo'sh javob qaytarsa
+        if not audio_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
+                detail="Ovozli faylni yaratishda xatolik yuz berdi"
+            )
+
+        # 4. To'g'ri javob qaytarish
+        return Response(
+            content=audio_bytes, 
+            media_type="audio/mpeg",
+            headers={"Content-Disposition": "attachment; filename=speech.mp3"}
+        )
+
+    except Exception as e:
+        # Har qanday kutilmagan xatoni ushlash (Logging qilish tavsiya etiladi)
+        print(f"TTS Error: {e}") 
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, 
+            detail="Ovozli servis vaqtincha ishlamayapti"
+        )
 
 
 # ─── AI tavsiyalar ────────────────────────────────────────────────────────────
